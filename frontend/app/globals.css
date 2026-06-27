@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  /* Frame Color Palette */
+  --color-ink: #121214;
+  --color-charcoal: #1C1C21;
+  --color-hairline: #2B2B31;
+  --color-bone: #EDEAE2;
+  --color-smoke: #8D8B95;
+  --color-marquee-gold: #D9A653;
+  --color-steel: #6E93AC;
+
+  /* Frame Typography */
+  --font-display: var(--font-fraunces), serif;
+  --font-sans: var(--font-public-sans), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+@layer base {
+  body {
+    /* Enforcing the dark cinematic background globally */
+    @apply bg-ink text-bone;
+  }
+}
+
+/* Hides the scrollbar track for the horizontal rails while keeping functionality */
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}
+.scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
