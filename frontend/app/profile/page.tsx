@@ -1,115 +1,126 @@
 "use client";
 
-import { User, Film, Tv, Clock, BarChart3, Settings } from "lucide-react";
-
-// Mock User Data
-const userProfile = {
-  username: "CinematicUser",
-  joined: "October 2023",
-  stats: {
-    totalWatched: 142,
-    watching: 4,
-    planToWatch: 28,
-    dropped: 3,
-    totalHours: "312h",
-  }
-};
-
-// Mock Recent Activity
-const recentActivity = [
-  { id: 1, title: "Dune: Part Two", action: "Watched", type: "movie", date: "2 days ago" },
-  { id: 2, title: "Shōgun", action: "Logged S1 E8", type: "series", date: "4 days ago" },
-  { id: 3, title: "Severance", action: "Plan to watch", type: "series", date: "1 week ago" },
-  { id: 4, title: "The Bear", action: "Logged S2 E1", type: "series", date: "1 week ago" },
-];
+import { User, Film, Tv, Play, Check, Clock, Settings, LayoutGrid } from "lucide-react";
+import { useProfile } from "@/hooks/useProfile";
+import { useGetWatchlistStatsQuery, useGetWatchlistQuery } from "@/store/features/watchlist/watchlist.api";
+import { Skeleton } from "@/components/ui/skeleton";
+import Link from "next/link";
+import Image from "next/image";
+import { MediaCard } from "@/components/shared/MediaCard";
 
 export default function ProfilePage() {
+  const { profile, isLoading: isProfileLoading } = useProfile();
+  const { data: stats, isLoading: isStatsLoading } = useGetWatchlistStatsQuery();
+  const { data: watchlist = [], isLoading: isWatchlistLoading } = useGetWatchlistQuery();
+
+  // Formatting date
+  const joinedDate = profile?.joinedAt 
+    ? new Date(profile.joinedAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })
+    : "Recently";
+
+  // Reverse watchlist for most recent activity (since new additions are appended)
+  const recentActivity = [...watchlist].reverse().slice(0, 4);
+  const totalWatched = (stats?.completed || 0);
+
   return (
-    <main className="flex min-h-screen flex-col bg-ink pt-12 pb-20">
-      <div className="container mx-auto px-4 md:px-8">
+    <main className="flex min-h-screen flex-col pt-8 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="container mx-auto px-4 md:px-8 space-y-12">
         
         {/* Profile Header */}
-        <div className="flex flex-col items-start justify-between space-y-4 border-b border-hairline pb-8 md:flex-row md:items-center md:space-y-0">
+        <div className="flex flex-col items-start justify-between space-y-6 border-b border-white/10 pb-8 md:flex-row md:items-center md:space-y-0">
           <div className="flex items-center space-x-6">
-            <div className="flex h-20 w-20 items-center justify-center rounded-full border border-hairline bg-charcoal">
-              <User className="h-10 w-10 text-smoke" strokeWidth={1.5} />
+            <div className="flex h-24 w-24 items-center justify-center rounded-full border border-white/10 bg-zinc-900 shadow-xl">
+              <User className="h-10 w-10 text-zinc-500" strokeWidth={1.5} />
             </div>
             <div>
-              <h1 className="font-display text-3xl font-bold tracking-wide text-bone md:text-4xl">
-                {userProfile.username}
+              <h1 className="text-3xl font-bold tracking-tight text-zinc-50 md:text-4xl">
+                {isProfileLoading ? <Skeleton className="h-10 w-48 rounded-md bg-zinc-800" /> : profile?.name || "Cinephile"}
               </h1>
-              <p className="mt-1 font-mono text-sm text-smoke">Joined {userProfile.joined}</p>
+              <div className="mt-2 text-sm font-medium text-zinc-400">
+                {isProfileLoading ? <Skeleton className="inline-block h-4 w-32 rounded-md bg-zinc-800" /> : <>@{profile?.username || "user"} • Joined {joinedDate}</>}
+              </div>
             </div>
           </div>
-          <button className="flex items-center space-x-2 rounded-md border border-hairline bg-transparent px-4 py-2 text-sm font-medium text-bone transition-colors hover:bg-charcoal">
-            <Settings className="h-4 w-4" strokeWidth={1.5} />
+          <button className="flex items-center space-x-2 rounded-full border border-white/10 bg-zinc-900/50 px-5 py-2.5 text-sm font-semibold text-zinc-300 transition-all hover:bg-white/10 hover:text-white">
+            <Settings className="h-4 w-4" strokeWidth={2} />
             <span>Edit Profile</span>
           </button>
         </div>
 
         {/* Stats Grid */}
-        <div className="mt-12">
-          <h2 className="mb-6 flex items-center space-x-2 font-display text-xl font-bold text-bone">
-            <BarChart3 className="h-5 w-5 text-marquee-gold" strokeWidth={2} />
+        <div className="space-y-6">
+          <h2 className="flex items-center space-x-2 text-xl font-bold tracking-tight text-zinc-50">
+            <LayoutGrid className="h-5 w-5 text-amber-400" strokeWidth={2.5} />
             <span>Lifetime Stats</span>
           </h2>
           
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             
-            <div className="flex flex-col rounded-lg border border-hairline bg-charcoal p-6">
-              <span className="text-sm font-medium tracking-wider text-smoke uppercase">Total Watched</span>
-              <span className="mt-2 font-display text-4xl font-bold text-bone">{userProfile.stats.totalWatched}</span>
+            {/* Total Watched */}
+            <div className="group relative flex flex-col justify-center overflow-hidden rounded-2xl border border-emerald-500/30 bg-emerald-950/20 px-6 py-6 transition-all hover:scale-[1.02] hover:shadow-lg hover:border-emerald-500/50">
+              <Check className="absolute -bottom-6 -right-4 h-32 w-32 -rotate-12 text-emerald-500/5 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110" />
+              <span className="relative z-10 text-sm font-medium text-emerald-400">Total Completed</span>
+              <span className="relative z-10 mt-1 text-3xl font-bold tracking-tight text-zinc-50">
+                {isStatsLoading ? <Skeleton className="h-9 w-16 bg-zinc-800/50 rounded-md" /> : totalWatched}
+              </span>
             </div>
 
-            <div className="flex flex-col rounded-lg border border-hairline bg-charcoal p-6">
-              <span className="text-sm font-medium tracking-wider text-smoke uppercase">Watching</span>
-              <span className="mt-2 font-display text-4xl font-bold text-steel">{userProfile.stats.watching}</span>
+            {/* Watching */}
+            <div className="group relative flex flex-col justify-center overflow-hidden rounded-2xl border border-blue-500/30 bg-blue-950/20 px-6 py-6 transition-all hover:scale-[1.02] hover:shadow-lg hover:border-blue-500/50">
+              <Play className="absolute -bottom-6 -right-4 h-32 w-32 -rotate-12 text-blue-500/5 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110" />
+              <span className="relative z-10 text-sm font-medium text-blue-400">Currently Watching</span>
+              <span className="relative z-10 mt-1 text-3xl font-bold tracking-tight text-zinc-50">
+                {isStatsLoading ? <Skeleton className="h-9 w-16 bg-zinc-800/50 rounded-md" /> : stats?.watching || 0}
+              </span>
             </div>
 
-            <div className="flex flex-col rounded-lg border border-hairline bg-charcoal p-6">
-              <span className="text-sm font-medium tracking-wider text-smoke uppercase">Plan to Watch</span>
-              <span className="mt-2 font-display text-4xl font-bold text-bone">{userProfile.stats.planToWatch}</span>
+            {/* Plan to Watch */}
+            <div className="group relative flex flex-col justify-center overflow-hidden rounded-2xl border border-amber-500/30 bg-amber-950/20 px-6 py-6 transition-all hover:scale-[1.02] hover:shadow-lg hover:border-amber-500/50">
+              <Clock className="absolute -bottom-6 -right-4 h-32 w-32 -rotate-12 text-amber-500/5 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110" />
+              <span className="relative z-10 text-sm font-medium text-amber-400">Plan to Watch</span>
+              <span className="relative z-10 mt-1 text-3xl font-bold tracking-tight text-zinc-50">
+                {isStatsLoading ? <Skeleton className="h-9 w-16 bg-zinc-800/50 rounded-md" /> : stats?.planned || 0}
+              </span>
             </div>
 
-            <div className="flex flex-col rounded-lg border border-hairline bg-charcoal p-6">
-              <span className="text-sm font-medium tracking-wider text-smoke uppercase">Time Logged</span>
-              <div className="mt-2 flex items-center space-x-2">
-                <Clock className="h-6 w-6 text-marquee-gold" strokeWidth={2} />
-                <span className="font-display text-4xl font-bold text-marquee-gold">{userProfile.stats.totalHours}</span>
-              </div>
+            {/* Total Movies/Shows */}
+            <div className="group relative flex flex-col justify-center overflow-hidden rounded-2xl border border-purple-500/30 bg-purple-950/20 px-6 py-6 transition-all hover:scale-[1.02] hover:shadow-lg hover:border-purple-500/50">
+              <Film className="absolute -bottom-6 -right-4 h-32 w-32 -rotate-12 text-purple-500/5 transition-transform duration-500 group-hover:rotate-0 group-hover:scale-110" />
+              <span className="relative z-10 text-sm font-medium text-purple-400">Library Size</span>
+              <span className="relative z-10 mt-1 text-3xl font-bold tracking-tight text-zinc-50">
+                {isStatsLoading ? <Skeleton className="h-9 w-16 bg-zinc-800/50 rounded-md" /> : (stats?.totalMovies || 0) + (stats?.totalTv || 0)}
+              </span>
             </div>
 
           </div>
         </div>
 
         {/* Recent Activity Log */}
-        <div className="mt-16">
-          <h2 className="mb-6 font-display text-xl font-bold text-bone">Recent Activity</h2>
-          <div className="flex flex-col rounded-lg border border-hairline bg-ink">
-            {recentActivity.map((activity, index) => (
-              <div 
-                key={activity.id} 
-                className={`flex items-center justify-between p-4 transition-colors hover:bg-charcoal ${
-                  index !== recentActivity.length - 1 ? 'border-b border-hairline' : ''
-                }`}
-              >
-                <div className="flex items-center space-x-4">
-                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded bg-charcoal">
-                    {activity.type === "movie" ? (
-                      <Film className="h-5 w-5 text-smoke" strokeWidth={1.5} />
-                    ) : (
-                      <Tv className="h-5 w-5 text-smoke" strokeWidth={1.5} />
-                    )}
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-medium text-bone">{activity.title}</span>
-                    <span className="font-mono text-xs text-smoke mt-0.5">{activity.action}</span>
-                  </div>
-                </div>
-                <span className="font-mono text-sm text-smoke">{activity.date}</span>
-              </div>
-            ))}
-          </div>
+        <div className="space-y-6">
+          <h2 className="text-xl font-bold tracking-tight text-zinc-50">Recent Additions</h2>
+          
+          {isWatchlistLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map(i => <Skeleton key={i} className="h-20 w-full rounded-2xl bg-zinc-900/50 border border-white/5" />)}
+            </div>
+          ) : recentActivity.length === 0 ? (
+            <div className="flex h-32 items-center justify-center rounded-2xl border border-dashed border-white/10 bg-zinc-950/50">
+              <p className="text-sm text-zinc-500">No activity yet. Add something to your list!</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              {recentActivity.map((activity) => (
+                <MediaCard
+                  key={activity.id}
+                  id={activity.id}
+                  title={activity.title}
+                  type={activity.mediaType}
+                  imageUrl={activity.posterUrl}
+                  currentStatus={activity.status}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
       </div>

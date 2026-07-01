@@ -1,39 +1,33 @@
-"use client";
+// app/search/page.tsx
 
-import { useState, useEffect } from "react";
-import { Search as SearchIcon, Loader2, X } from "lucide-react";
-import { MediaCard } from "@/components/cards/MediaCard";
-import { useSearchMediaQuery } from "@/src/store/api/omdbApi"; // The hook we just generated
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Search as SearchIcon, Loader2, X } from 'lucide-react';
+import { MediaCard } from '@/components/shared/MediaCard';
+import { useSearchMediaQuery } from '@/store/features/omdb';
+import type { MediaSearchResult } from '@/store/features/omdb';
 
 export default function SearchPage() {
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-
-  // RTK Query handles all the caching, loading, and fetching for us!
-  // 'skip' ensures we don't hammer the API if the query is less than 2 characters
-  const { data: results = [], isFetching, isError } = useSearchMediaQuery(debouncedQuery, {
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const { data: results = [], isFetching, isError } = useSearchMediaQuery({ query: debouncedQuery, page: 1 }, {
     skip: debouncedQuery.length < 2, 
   });
 
-  // Keep the flawless UI debounce logic
+  // Debounce logic
   useEffect(() => {
     const handler = setTimeout(() => {
-      if (query.length >= 2) {
-        setDebouncedQuery(query);
-      }
+      setDebouncedQuery(query);
     }, 500);
     return () => clearTimeout(handler);
   }, [query]);
 
-  const handleInputChange = (val: string) => {
-    setQuery(val);
-    if (val.length < 2) setDebouncedQuery(""); 
+  const handleClear = () => {
+    setQuery('');
+    setDebouncedQuery('');
   };
 
-  const handleClear = () => {
-    setQuery("");
-    setDebouncedQuery("");
-  };
 
   return (
     <main className="flex min-h-screen flex-col bg-ink pt-12 pb-20">
@@ -47,7 +41,7 @@ export default function SearchPage() {
             <input
               type="text"
               value={query}
-              onChange={(e) => handleInputChange(e.target.value)}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Search movies or TV shows..."
               className="w-full bg-transparent pl-10 pr-12 text-xl font-medium tracking-wide text-bone placeholder:text-smoke focus:outline-none md:text-2xl"
               autoFocus
@@ -57,7 +51,10 @@ export default function SearchPage() {
               {isFetching ? (
                 <Loader2 className="h-5 w-5 animate-spin text-steel" strokeWidth={1.5} />
               ) : query.length > 0 ? (
-                <button onClick={handleClear} className="rounded-full p-1 text-smoke transition-colors hover:bg-hairline hover:text-bone">
+                <button 
+                  onClick={handleClear} 
+                  className="rounded-full p-1 text-smoke transition-colors hover:bg-hairline hover:text-bone"
+                >
                   <X className="h-5 w-5" strokeWidth={1.5} />
                 </button>
               ) : null}
@@ -69,23 +66,32 @@ export default function SearchPage() {
         <div className="mt-16">
           {isError ? (
             <div className="flex flex-col items-center pt-20 text-red-500">
-              Backend Error. Ensure your Express server is running and CORS is enabled.
+              <p className="text-sm">Failed to fetch results. Please try again later.</p>
             </div>
           ) : query.length === 0 ? (
             <div className="flex flex-col items-center justify-center pt-20 text-center animate-in fade-in duration-700">
-              <h2 className="font-display text-2xl font-bold tracking-wide text-smoke">What are we watching?</h2>
+              <h2 className="font-display text-2xl font-bold tracking-wide text-smoke">
+                What are we watching?
+              </h2>
             </div>
           ) : results.length > 0 ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {results.map((media: any) => (
+              {results.map((media: MediaSearchResult) => (
                 <div key={media.id} className="flex justify-center animate-in fade-in zoom-in-95 duration-500">
-                  <MediaCard {...media} />
+                  <MediaCard 
+                    id={media.id}
+                    title={media.title}
+                    type={media.type}
+                    imageUrl={media.imageUrl}
+                  />
                 </div>
               ))}
             </div>
           ) : debouncedQuery.length > 1 && !isFetching ? (
             <div className="flex flex-col items-center justify-center pt-20 text-center animate-in fade-in duration-500">
-              <h2 className="font-display text-xl font-bold text-smoke">No titles found for &quot;{query}&quot;</h2>
+              <h2 className="font-display text-xl font-bold text-smoke">
+                No titles found for &quot;{query}&quot;
+              </h2>
             </div>
           ) : null}
         </div>

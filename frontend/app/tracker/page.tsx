@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ListVideo, Film, Tv, LayoutGrid, Loader2, Trash2 } from "lucide-react";
-import { MediaCard } from "@/components/cards/MediaCard";
-import { useGetWatchlistQuery, useDeleteWatchlistItemMutation } from "@/src/store/api/watchListApi";
+import { MediaCard } from "@/components/shared/MediaCard";
+import { useGetWatchlistQuery, useRemoveFromWatchlistMutation } from "@/store/features/watchlist/watchlist.api";
 
 type StatusFilter = "all" | "watching" | "watched" | "plan_to_watch" | "dropped";
 type TypeFilter = "all" | "movie" | "tv";
@@ -13,12 +13,12 @@ export default function TrackerPage() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
 
   const { data: watchlistData = [], isLoading, isError } = useGetWatchlistQuery();
-  const [deleteWatchlistItem] = useDeleteWatchlistItemMutation();
+  const [removeFromWatchlist] = useRemoveFromWatchlistMutation();
 
   // Filter Logic
   const filteredData = watchlistData.filter((item) => {
     const matchesStatus = statusFilter === "all" || item.status === statusFilter;
-    const mediaType = item.media_type === "series" ? "tv" : item.media_type;
+    const mediaType = item.mediaType === "tv" ? "tv" : item.mediaType;
     const matchesType = typeFilter === "all" || mediaType === typeFilter;
     return matchesStatus && matchesType;
   });
@@ -114,7 +114,7 @@ export default function TrackerPage() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    deleteWatchlistItem(media.id);
+                    removeFromWatchlist(media.id);
                   }}
                   className="absolute -right-3 -top-3 z-20 flex h-8 w-8 scale-0 items-center justify-center rounded-full bg-red-500/90 text-white opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 hover:bg-red-600 group-hover/card:scale-100 group-hover/card:opacity-100"
                   title="Remove from watchlist"
@@ -122,12 +122,11 @@ export default function TrackerPage() {
                   <Trash2 className="h-4 w-4" />
                 </button>
                 <MediaCard 
-                  id={media.media_id}
+                  id={media.id}
                   title={media.title}
-                  type={media.media_type === "series" ? "tv" : "movie"}
-                  imageUrl={media.poster_url}
-                  status={media.status}
-                  episodeLabel={media.season && media.episode ? `S${media.season} E${media.episode}` : undefined}
+                  type={media.mediaType === "tv" ? "tv" : "movie"}
+                  imageUrl={media.posterUrl}
+                  currentStatus={media.status}
                 />
               </div>
             ))}

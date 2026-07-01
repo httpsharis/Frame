@@ -11,7 +11,8 @@ import {
   ListVideo, 
   Bell, 
   Settings,
-  Sun
+  Sun,
+  Moon
 } from "lucide-react";
 
 import {
@@ -22,6 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { useTheme } from "next-themes";
 
 const mainNav = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutGrid },
@@ -30,24 +33,36 @@ const mainNav = [
 ];
 
 export function Navbar() {
-  const router = useRouter()
+  const router = useRouter();
   const pathname = usePathname();
+  const supabase = createClient();
+  const { theme, setTheme } = useTheme();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/auth/login");
+    router.refresh(); // Force a refresh to clear state and re-run middleware
+  };
+
+  if (pathname.startsWith("/auth")) {
+    return null;
+  }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-hairline bg-ink">
+    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-zinc-950/80 backdrop-blur-md">
       <div className="container mx-auto grid h-16 grid-cols-3 items-center px-4 md:px-8">
         
         {/* Left: Frame Logo */}
         <div className="flex justify-start">
           <Link href="/dashboard" className="group flex items-center space-x-3 outline-none">
-            <div className="relative flex h-7 w-7 items-center justify-center border border-hairline transition-colors group-hover:border-marquee-gold/50">
-              <div className="absolute left-0 top-0 h-1.5 w-1.5 border-l-2 border-t-2 border-marquee-gold" />
-              <div className="absolute right-0 top-0 h-1.5 w-1.5 border-r-2 border-t-2 border-marquee-gold" />
-              <div className="absolute bottom-0 left-0 h-1.5 w-1.5 border-b-2 border-l-2 border-marquee-gold" />
-              <div className="absolute bottom-0 right-0 h-1.5 w-1.5 border-b-2 border-r-2 border-marquee-gold" />
-              <span className="font-display text-sm font-bold text-marquee-gold">f</span>
+            <div className="relative flex h-7 w-7 items-center justify-center border border-white/20 transition-colors group-hover:border-amber-500/50 rounded-sm">
+              <div className="absolute left-0 top-0 h-1.5 w-1.5 border-l-2 border-t-2 border-amber-400 transition-colors group-hover:border-amber-300" />
+              <div className="absolute right-0 top-0 h-1.5 w-1.5 border-r-2 border-t-2 border-amber-400 transition-colors group-hover:border-amber-300" />
+              <div className="absolute bottom-0 left-0 h-1.5 w-1.5 border-b-2 border-l-2 border-amber-400 transition-colors group-hover:border-amber-300" />
+              <div className="absolute bottom-0 right-0 h-1.5 w-1.5 border-b-2 border-r-2 border-amber-400 transition-colors group-hover:border-amber-300" />
+              <span className="text-sm font-bold text-amber-400 group-hover:text-amber-300">f</span>
             </div>
-            <span className="font-display text-2xl font-bold tracking-wide text-bone">
+            <span className="text-2xl font-bold tracking-wide text-zinc-50 transition-colors group-hover:text-white">
               Frame
             </span>
           </Link>
@@ -55,7 +70,7 @@ export function Navbar() {
 
         {/* Center: Core Destinations */}
         <div className="hidden md:flex justify-center">
-          <nav className="flex items-center space-x-1 rounded-lg border border-hairline bg-ink p-1 shadow-sm">
+          <nav className="flex items-center space-x-1 rounded-lg border border-white/5 bg-zinc-900/50 p-1 shadow-inner backdrop-blur-sm">
             {mainNav.map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
@@ -66,11 +81,11 @@ export function Navbar() {
                   href={item.href}
                   className={`flex items-center space-x-2 rounded-md px-4 py-1.5 text-sm font-medium transition-all ${
                     isActive
-                      ? "bg-charcoal text-bone shadow-sm"
-                      : "text-smoke hover:text-bone"
+                      ? "bg-zinc-800 text-zinc-50 shadow-sm border border-white/5"
+                      : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                   }`}
                 >
-                  <Icon className="h-4 w-4" strokeWidth={isActive ? 2 : 1.5} />
+                  <Icon className={`h-4 w-4 ${isActive ? 'text-amber-400' : ''}`} strokeWidth={isActive ? 2 : 1.5} />
                   <span>{item.title}</span>
                 </Link>
               );
@@ -82,21 +97,25 @@ export function Navbar() {
         <div className="flex items-center justify-end space-x-5">
           
           {/* Utilities: Theme, Notifications & Settings */}
-          <div className="flex items-center space-x-4 pr-4 border-r border-hairline">
+          <div className="flex items-center space-x-4 pr-4 border-r border-white/10">
             
             {/* Theme Toggle Button */}
-            <button className="text-smoke transition-colors hover:text-bone">
-              <Sun className="h-4 w-4" strokeWidth={1.5} />
+            <button 
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="text-zinc-400 transition-colors hover:text-amber-400"
+            >
+              <Sun className="h-4 w-4 hidden dark:block" strokeWidth={1.5} />
+              <Moon className="h-4 w-4 block dark:hidden" strokeWidth={1.5} />
             </button>
 
             {/* Notification Bell */}
-            <button className="relative text-smoke transition-colors hover:text-bone">
+            <button className="relative text-zinc-400 transition-colors hover:text-amber-400">
               <Bell className="h-4 w-4" strokeWidth={1.5} />
-              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-marquee-gold" />
+              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]" />
             </button>
             
             {/* Settings Link */}
-            <Link href="/settings" className="text-smoke transition-colors hover:text-bone">
+            <Link href="/settings" className="text-zinc-400 transition-colors hover:text-amber-400">
               <Settings className="h-4 w-4" strokeWidth={1.5} />
             </Link>
           </div>
@@ -104,27 +123,30 @@ export function Navbar() {
           {/* Account Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className="outline-none">
-              <div className="flex items-center space-x-2 rounded-md border border-hairline px-3 py-1.5 text-sm font-medium text-bone transition-colors hover:bg-charcoal">
-                <User className="h-4 w-4 text-smoke" strokeWidth={1.5} />
-                <ChevronDown className="h-4 w-4 text-smoke" strokeWidth={1.5} />
+              <div className="flex items-center space-x-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:border-white/20 hover:bg-zinc-800">
+                <User className="h-4 w-4 text-zinc-400" strokeWidth={1.5} />
+                <ChevronDown className="h-3 w-3 text-zinc-500" strokeWidth={2} />
               </div>
             </DropdownMenuTrigger>
             
             <DropdownMenuContent 
               align="end" 
               sideOffset={12}
-              className="z-50 w-48 rounded-md border border-hairline bg-charcoal p-1 text-bone shadow-lg"
+              className="z-50 w-48 rounded-xl border border-white/10 bg-zinc-950/95 p-1 text-zinc-100 shadow-xl backdrop-blur-xl"
             >
               <DropdownMenuItem 
               onClick={() => router.push('/profile')}
-              className="flex cursor-pointer items-center rounded-sm px-2 py-1.5 text-sm text-smoke outline-none transition-colors focus:bg-hairline focus:text-bone">
+              className="flex cursor-pointer items-center rounded-lg px-2 py-2 text-sm text-zinc-400 outline-none transition-colors focus:bg-zinc-800 focus:text-zinc-50">
                 <User className="mr-2 h-4 w-4" strokeWidth={1.5} />
                 <span>Profile</span>
               </DropdownMenuItem>
               
-              <DropdownMenuSeparator className="my-1 h-px bg-hairline" />
+              <DropdownMenuSeparator className="my-1 h-px bg-white/10" />
               
-              <DropdownMenuItem className="flex cursor-pointer items-center rounded-sm px-2 py-1.5 text-sm text-smoke outline-none transition-colors focus:bg-hairline focus:text-marquee-gold">
+              <DropdownMenuItem 
+                onClick={handleLogout}
+                className="flex cursor-pointer items-center rounded-lg px-2 py-2 text-sm text-red-400 outline-none transition-colors focus:bg-red-500/10 focus:text-red-300"
+              >
                 <LogOut className="mr-2 h-4 w-4" strokeWidth={1.5} />
                 <span>Log out</span>
               </DropdownMenuItem>

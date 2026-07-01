@@ -1,11 +1,15 @@
 "use client";
 
-import { useState, use } from "react";
+import { useState, useEffect, use } from "react";
 import Image from "next/image";
 import { Star, Clock, Calendar, ChevronDown, Check, Plus, Minus } from "lucide-react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
-import { useGetMediaDetailsQuery } from "@/src/store/api/omdbApi";
-import { useAddWatchlistItemMutation } from "@/src/store/api/watchListApi";
+import { useGetMediaDetailsQuery } from "@/store/features/omdb/omdb.api";
+import { 
+  useGetWatchlistQuery,
+  useAddToWatchlistMutation,
+  useUpdateWatchlistItemMutation
+} from "@/store/features/watchlist/watchlist.api";
 
 import {
   DropdownMenu,
@@ -26,8 +30,20 @@ export default function TitleDetailsPage({ params }: { params: Promise<{ id: str
   const [episode, setEpisode] = useState(1);
   const [season, setSeason] = useState(1);
 
-  // Initialize the mutation
-  const [addToWatchlist, { isLoading: isSaving }] = useAddWatchlistItemMutation();
+  // Watchlist & Mutations
+  const { data: watchlist } = useGetWatchlistQuery();
+  const existingItem = watchlist?.find(item => item.id === id);
+  const [addToWatchlist, { isLoading: isSaving }] = useAddToWatchlistMutation();
+  const [updateItem, { isLoading: isUpdating }] = useUpdateWatchlistItemMutation();
+
+  // Sync state with existing item
+  useEffect(() => {
+    if (existingItem) {
+      setStatus(existingItem.status as any);
+      setEpisode(existingItem.episode || 1);
+      setSeason(existingItem.season || 1);
+    }
+  }, [existingItem]);
 
   // Create the save handler
   const handleStatusChange = async (newStatus: "plan_to_watch" | "watching" | "watched" | "dropped") => {
@@ -36,16 +52,23 @@ export default function TitleDetailsPage({ params }: { params: Promise<{ id: str
     if (!media) return;
 
     try {
-      await addToWatchlist({
-        mediaId: media.id,
-        title: media.title,
-        mediaType: media.type === "series" ? "tv" : "movie",
-        posterUrl: media.posterUrl,
-        status: newStatus,
-        genre: media.genres?.join(", "),
-      }).unwrap();
-
-      console.log(`Successfully saved ${media.title} to watchlist!`);
+      if (existingItem) {
+        // Use the IMDB ID for routing, our new Next.js route uses media_id internally
+        await updateItem({
+          id: existingItem.id,
+          status: newStatus,
+        }).unwrap();
+        console.log(`Successfully updated ${media.title} status to ${newStatus}!`);
+      } else {
+        await addToWatchlist({
+          id: media.id,
+          title: media.title,
+          type: media.type === "tv" ? "tv" : "movie",
+          poster: media.posterUrl,
+          status: newStatus,
+        }).unwrap();
+        console.log(`Successfully saved ${media.title} to watchlist!`);
+      }
     } catch (error: any) {
       // JSON.stringify forces the hidden RTK Query network error to reveal itself
       console.error("Failed to save to database:", JSON.stringify(error, null, 2));
@@ -146,19 +169,63 @@ export default function TitleDetailsPage({ params }: { params: Promise<{ id: str
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                {media.type === "series" && (
-                  <div className="flex items-center space-x-4 rounded-md border border-hairline bg-ink/50 px-4 py-2 backdrop-blur-md">
-                    <button onClick={() => setEpisode(e => Math.max(1, e - 1))} className="text-smoke hover:text-bone">
-                      <Minus className="h-4 w-4" strokeWidth={2} />
-                    </button>
-                    <div className="flex items-center space-x-1 font-mono text-sm font-bold tracking-widest text-steel">
-                      <span>S{season}</span>
-                      <span className="text-smoke">|</span>
-                      <span>E{episode}</span>
+                {media.type === "tv" && (
+                  <div className="flex items-center space-x-6 rounded-md border border-hairline bg-ink/50 px-4 py-2 backdrop-blur-md">
+                    {/* Season Controls */}
+                    <div className="flex items-center space-x-3">
+                      <button 
+                        onClick={() => {
+                          const newSeason = Math.max(1, season - 1);
+                          setSeason(newSeason);
+                          if (existingItem) updateItem({ id: existingItem.id, season: newSeason });
+                        }} 
+                        className="text-smoke hover:text-bone transition-colors"
+                      >
+                        <Minus className="h-4 w-4" strokeWidth={2} />
+                      </button>
+                      <span className="font-mono text-sm font-bold tracking-widest text-steel w-8 text-center">
+                        S{season}
+                      </span>
+                      <button 
+                        onClick={() => {
+                          const newSeason = season + 1;
+                          setSeason(newSeason);
+                          if (existingItem) updateItem({ id: existingItem.id, season: newSeason });
+                        }} 
+                        className="text-smoke hover:text-bone transition-colors"
+                      >
+                        <Plus className="h-4 w-4" strokeWidth={2} />
+                      </button>
                     </div>
-                    <button onClick={() => setEpisode(e => e + 1)} className="text-smoke hover:text-bone">
-                      <Plus className="h-4 w-4" strokeWidth={2} />
-                    </button>
+
+                    <div className="w-px h-5 bg-hairline" />
+
+                    {/* Episode Controls */}
+                    <div className="flex items-center space-x-3">
+                      <button 
+                        onClick={() => {
+                          const newEp = Math.max(1, episode - 1);
+                          setEpisode(newEp);
+                          if (existingItem) updateItem({ id: existingItem.id, episode: newEp });
+                        }} 
+                        className="text-smoke hover:text-bone transition-colors"
+                      >
+                        <Minus className="h-4 w-4" strokeWidth={2} />
+                      </button>
+                      <span className="font-mono text-sm font-bold tracking-widest text-steel w-8 text-center">
+                        E{episode}
+                      </span>
+                      <button 
+                        onClick={() => {
+                          const newEp = episode + 1;
+                          setEpisode(newEp);
+                          if (existingItem) updateItem({ id: existingItem.id, episode: newEp });
+                        }} 
+                        className="text-smoke hover:text-bone transition-colors"
+                      >
+                        <Plus className="h-4 w-4" strokeWidth={2} />
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

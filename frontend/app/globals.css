@@ -1,7 +1,50 @@
 @import "tailwindcss";
 
+@layer base {
+  :root {
+    --background: #fdfdfc;
+    --foreground: #121214;
+    --card: #ffffff;
+    --card-foreground: #121214;
+    --surface: #f4f4f5;
+    --border: #e4e4e7;
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+    --accent: #D9A653;
+    --accent-foreground: #ffffff;
+  }
+
+  .dark {
+    --background: #121214;
+    --foreground: #EDEAE2;
+    --card: #1C1C21;
+    --card-foreground: #EDEAE2;
+    --surface: #1C1C21;
+    --border: #2B2B31;
+    --muted: #2B2B31;
+    --muted-foreground: #8D8B95;
+    --accent: #D9A653;
+    --accent-foreground: #121214;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
 @theme {
-  /* Frame Color Palette */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  /* Legacy Colors */
   --color-ink: #121214;
   --color-charcoal: #1C1C21;
   --color-hairline: #2B2B31;
@@ -14,13 +57,6 @@
   --font-display: var(--font-fraunces), serif;
   --font-sans: var(--font-public-sans), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
-}
-
-@layer base {
-  body {
-    /* Enforcing the dark cinematic background globally */
-    @apply bg-ink text-bone;
-  }
 }
 
 /* Hides the scrollbar track for the horizontal rails while keeping functionality */
